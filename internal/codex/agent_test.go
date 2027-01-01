@@ -162,7 +162,11 @@ func TestFR033_2_InstallFolder(t *testing.T) {
 			t.Errorf("%s: %s, want %s", p, got, want)
 		}
 	}
-	if got := installFolder(Config{Path: "/usr/bin/true"}); got != "/usr/bin/true" && !strings.HasPrefix(got, "/usr/lib/") {
+	system := "/usr/bin/true" // a link on some systems
+	if real, err := filepath.EvalSymlinks(system); err == nil {
+		system = real
+	}
+	if got := installFolder(Config{Path: "/usr/bin/true"}); got != system && !strings.HasPrefix(got, "/usr/lib/") {
 		t.Errorf("a system folder: %s", got)
 	}
 }
