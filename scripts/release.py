@@ -27,6 +27,7 @@ DIST = ROOT / "dist"
 SYSTEMS = [("darwin", "arm64"), ("darwin", "amd64"), ("linux", "arm64"), ("linux", "amd64"), ("windows", "arm64"), ("windows", "amd64")]
 NPM_OS = {"windows": "win32"}
 NPM_CPU = {"amd64": "x64"}
+NPM_SCOPE = "@andrisul"  # npm refuses some of the names without a scope. packaging/npm/modeltap.js has it too
 EPOCH = 1767225600  # one fixed time, so that the same source gives the same files
 
 
@@ -63,9 +64,10 @@ def npm(programs, version, owner):
     common = {"version": version, "license": "MIT", "repository": {"type": "git", "url": f"git+https://github.com/{owner}/modeltap.git"}}
     names = []
     for (goos, arch), program in programs.items():
-        name = f"modeltap-{NPM_OS.get(goos, goos)}-{NPM_CPU.get(arch, arch)}"
+        folder = f"modeltap-{NPM_OS.get(goos, goos)}-{NPM_CPU.get(arch, arch)}"
+        name = f"{NPM_SCOPE}/{folder}"
         names.append(name)
-        d = DIST / "npm" / name
+        d = DIST / "npm" / folder
         (d / "bin").mkdir(parents=True)
         shutil.copy2(program, d / "bin" / program.name)
         shutil.copy2(ROOT / "LICENSE", d)

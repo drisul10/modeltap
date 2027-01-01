@@ -5,7 +5,7 @@
 const { spawn } = require("node:child_process");
 const path = require("node:path");
 
-const name = `modeltap-${process.platform}-${process.arch}`;
+const name = `@andrisul/modeltap-${process.platform}-${process.arch}`;
 let program;
 try {
   const dir = path.dirname(require.resolve(`${name}/package.json`));

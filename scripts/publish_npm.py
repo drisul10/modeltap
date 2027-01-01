@@ -28,7 +28,8 @@ def main():
     for name in sorted(os.listdir(top), key=lambda n: (n == "modeltap", n)):
         d = os.path.join(top, name)
         with open(os.path.join(d, "package.json")) as f:
-            package = f"{name}@{json.load(f)['version']}"
+            meta = json.load(f)
+        package = f"{meta['name']}@{meta['version']}"
         code, info = output(["view", package, "dist.integrity"], d)
         if code == 0 and info:
             code, packed = output(["pack", "--dry-run"], d)

@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import urllib.parse
 
 DIST = pathlib.Path(__file__).resolve().parent.parent / "dist" / "npm"
 NPM = shutil.which("npm") or sys.exit("npm is not installed")
@@ -29,11 +30,11 @@ def main():
         for d in sorted(DIST.iterdir()):
             subprocess.run([NPM, "pack", "--silent", "--pack-destination", str(tmp)], cwd=d, env=env, check=True, stdout=subprocess.DEVNULL)
             meta = json.loads((d / "package.json").read_text())
-            packages[meta["name"]] = (meta, (tmp / f"{meta['name']}-{meta['version']}.tgz").read_bytes())
+            packages[meta["name"]] = (meta, (tmp / f"{meta['name'].lstrip('@').replace('/', '-')}-{meta['version']}.tgz").read_bytes())
 
         class Registry(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
-                name = self.path.strip("/").removesuffix(".tgz")
+                name = urllib.parse.unquote(self.path).strip("/").removesuffix(".tgz")
                 if name not in packages:
                     self.send_error(404)
                     return
