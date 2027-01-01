@@ -1,0 +1,21 @@
+/bin/
+/dist/
+*.db
+*.db-wal
+*.db-shm
+contract/python/.venv/
+contract/ts/node_modules/
+contract/php/vendor/
+contract/java/lib/
+contract/ruby/vendor/
+contract/csharp/packages/
+contract/csharp/obj/
+contract/csharp/out/
+# Files with keys
+.env
+.env.*
+!.env.example
+# Private notes and tools of the maintainer
+/PRD.md
+/plan.md
+/private/

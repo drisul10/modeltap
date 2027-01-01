@@ -1,0 +1,60 @@
+# Publishes a release when a tag such as v0.1.0 arrives.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  GOTOOLCHAIN: local
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  github:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable # with the security fixes of the standard library
+      - name: The tag must be the version of the program
+        run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^const Version = "\(.*\)"$/\1/p' internal/server/server.go)"
+      - run: python3 scripts/release.py --owner "$GITHUB_REPOSITORY_OWNER"
+      - run: gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.zip dist/checksums.txt dist/modeltap.rb --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm
+          path: dist/npm
+          retention-days: 7
+
+  npm:
+    # Set the repository variable NPM_PUBLISH to true after the first version is on npm.
+    if: vars.NPM_PUBLISH == 'true'
+    needs: github
+    runs-on: ubuntu-latest
+    environment: npm # a reviewer of this environment can approve each publish
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing, so that no npm token is necessary
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm
+          path: dist/npm
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: chmod 755 dist/npm/*/bin/* # an artifact loses the file modes
+      - run: python3 scripts/publish_npm.py

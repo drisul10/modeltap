@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"00000000-0000-0000-0000-000000000000"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"Codex is ignoring 2 unrecognized configuration settings. Check for typos or deprecated settings.\n  session-flags: `include_plugin_usage_instructions` is ignored.\n  session-flags: `include_skills_usage_instructions` is ignored."}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"Codex is ignoring 2 unrecognized configuration settings. Check for typos or deprecated settings.\n  session-flags: `include_plugin_usage_instructions` is ignored.\n  session-flags: `include_skills_usage_instructions` is ignored."}}
+{"type":"item.completed","item":{"id":"item_2","type":"error","message":"Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_3","type":"agent_message","text":"YES\nfunctions.wait, functions.exec, collaboration.followup_task, collaboration.interrupt_agent, collaboration.list_agents, collaboration.send_message, collaboration.spawn_agent, collaboration.wait_agent, tools.apply_patch, tools.list_mcp_resource_templates, tools.list_mcp_resources, tools.read_mcp_resource, tools.clock__curr_time"}}
+{"type":"turn.completed","usage":{"input_tokens":6291,"cached_input_tokens":1920,"cache_write_input_tokens":0,"output_tokens":66,"reasoning_output_tokens":0}}

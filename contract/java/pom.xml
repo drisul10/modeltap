@@ -1,0 +1,14 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <!-- Pins the official Anthropic Java SDK. `make -C contract deps` copies the jars to lib/. -->
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>modeltap</groupId>
+  <artifactId>contract-java</artifactId>
+  <version>1</version>
+  <dependencies>
+    <dependency>
+      <groupId>com.anthropic</groupId>
+      <artifactId>anthropic-java</artifactId>
+      <version>3.27.0</version>
+    </dependency>
+  </dependencies>
+</project>

@@ -1,0 +1,2 @@
+{"type":"step_start","timestamp":1700000000000,"sessionID":"ses_fixture01","part":{"id":"prt_fixture01","sessionID":"ses_fixture01","messageID":"msg_fixture01","type":"step-start"}}
+{"type":"error","timestamp":1700000000000,"sessionID":"ses_fixture01","error":{"type":"provider.auth","message":"Invalid API key","status":401,"response":{"body":"{\"error\":{\"message\":\"Invalid API key\",\"type\":\"authentication_error\"}}"}}}

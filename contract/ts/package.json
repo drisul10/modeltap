@@ -1,0 +1,8 @@
+{
+  "name": "modeltap-contract-ts",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.17.0"
+  }
+}

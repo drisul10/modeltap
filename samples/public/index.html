@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>modeltap sample</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <h1 id="title">modeltap sample</h1>
+  <p class="model" id="model"></p>
+  <fieldset>
+    <legend>Mode</legend>
+    <div class="choices">
+      <label><input type="radio" name="mode" value="simple" checked> Simple</label>
+      <label><input type="radio" name="mode" value="chat"> Chat</label>
+    </div>
+    <p class="hint" id="modeHint"></p>
+  </fieldset>
+  <div id="chat" role="log" aria-label="Chat" hidden></div>
+  <form id="form">
+    <label for="input" id="inputLabel">Input</label>
+    <textarea id="input" required></textarea>
+    <fieldset id="outputs">
+      <legend>Output</legend>
+      <div class="choices">
+        <label><input type="radio" name="output" value="text" checked> Text</label>
+        <label><input type="radio" name="output" value="image"> Image</label>
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button id="submit">Submit</button>
+      <button type="button" class="second" id="clear" hidden>New chat</button>
+    </div>
+  </form>
+  <section id="result" aria-live="polite" hidden>
+    <h2>Response</h2>
+    <div id="reply"></div>
+    <p id="meta"></p>
+  </section>
+</main>
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const settings = await (await fetch("/settings")).json();
+  const picked = (name) => document.querySelector(`input[name=${name}]:checked`).value;
+  const isChat = () => picked("mode") === "chat";
+  let history = []; // the finished turns of the chat: { role, content }
+  const drafts = { simple: "", chat: "" }; // each mode keeps its own input
+  $("title").textContent = document.title = `modeltap sample: ${settings.provider}`;
+
+  function showMode() {
+    const chat = isChat();
+    document.body.classList.toggle("chatting", chat);
+    $("modeHint").textContent = chat ? "The model gets the whole chat with each message. Text only." : "Each input is a new request. The model does not remember the last one.";
+    $("inputLabel").textContent = chat ? "Message" : "Input";
+    $("input").placeholder = chat ? "Write a message. Shift and Return make a new line" : "Write a question, or describe an image";
+    $("submit").textContent = chat ? "Send" : "Submit";
+    $("model").textContent = !chat && picked("output") === "image" ? settings.imageModel : settings.model;
+    $("outputs").hidden = chat;
+    $("clear").hidden = !chat;
+    $("chat").hidden = !chat;
+    $("result").hidden = chat || !$("reply").hasChildNodes();
+  }
+  document.querySelectorAll("input[name=output]").forEach((r) => r.addEventListener("change", showMode));
+  document.querySelectorAll("input[name=mode]").forEach((r) => r.addEventListener("change", () => {
+    drafts[isChat() ? "simple" : "chat"] = $("input").value;
+    $("input").value = drafts[picked("mode")];
+    showMode();
+  }));
+  showMode();
+
+  async function generate(body) {
+    $("submit").disabled = $("clear").disabled = true;
+    try {
+      const res = await fetch("/generate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      return await res.json();
+    } catch {
+      return { error: "The sample does not answer. Start it again with npm start." };
+    } finally {
+      $("submit").disabled = $("clear").disabled = false;
+    }
+  }
+
+  function meta(r) {
+    const parts = [];
+    if (r.model) parts.push(r.model);
+    if (r.effort) parts.push(`effort used: ${r.effort}`);
+    if (r.usage) parts.push(`${r.usage.input_tokens} input and ${r.usage.output_tokens} output tokens`);
+    if (r.ms !== undefined) parts.push(`${(r.ms / 1000).toFixed(1)} s`);
+    return parts.join(", ");
+  }
+
+  // Simple: one input, one response.
+  async function simple(input) {
+    const output = picked("output");
+    $("result").hidden = false;
+    $("reply").className = "";
+    $("reply").textContent = output === "image" ? "Making the image. This can take a minute." : "Waiting for the response.";
+    $("meta").textContent = "";
+    const r = await generate({ input, output });
+    if (r.error) {
+      $("reply").className = "error";
+      $("reply").textContent = r.error;
+    } else if (r.type === "image") {
+      const img = new Image();
+      img.src = r.src;
+      img.alt = input;
+      $("reply").replaceChildren(img);
+    } else {
+      $("reply").textContent = r.text;
+    }
+    $("meta").textContent = meta(r);
+  }
+
+  function addTurn(who, text) {
+    const turn = document.createElement("div");
+    const name = document.createElement("span");
+    const body = document.createElement("div");
+    turn.className = `turn ${who}`;
+    name.className = "name";
+    name.textContent = who === "user" ? "You" : settings.provider;
+    body.className = "body";
+    body.textContent = text;
+    turn.append(name, body);
+    $("chat").append(turn);
+    return turn;
+  }
+
+  // Chat: each message goes out with the earlier turns.
+  async function chat(input) {
+    document.querySelectorAll(".turn.failed").forEach((t) => t.remove());
+    const mine = addTurn("user", input);
+    const reply = addTurn("assistant", "Waiting for the response.");
+    $("input").value = "";
+    mine.scrollIntoView({ block: "start" });
+    const r = await generate({ input, output: "text", history });
+    const error = r.error ?? (r.text.trim() ? "" : "The model sent an empty response.");
+    reply.lastChild.textContent = error || r.text;
+    if (error) { // the failed message is not part of the chat. It goes back into the field
+      mine.classList.add("failed");
+      reply.classList.add("failed", "error");
+      if (!isChat()) drafts.chat ||= input;
+      else if (!$("input").value) $("input").value = input;
+    } else {
+      history.push({ role: "user", content: input }, { role: "assistant", content: r.text });
+      const line = document.createElement("p");
+      line.className = "hint";
+      line.textContent = meta(r);
+      reply.append(line);
+    }
+    mine.scrollIntoView({ block: "start" });
+  }
+
+  $("form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const input = $("input").value.trim();
+    if (!input || $("submit").disabled) return;
+    await (isChat() ? chat(input) : simple(input));
+    if (isChat()) $("input").focus({ preventScroll: true });
+  });
+  $("input").addEventListener("keydown", (event) => {
+    if (!isChat() || event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    $("form").requestSubmit();
+  });
+  $("clear").addEventListener("click", () => {
+    history = [];
+    $("chat").replaceChildren();
+    $("input").focus();
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>modeltap sample: jev</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <h1>modeltap sample: jev</h1>
+  <p class="model" id="model"></p>
+  <form id="form" class="jev">
+    <label for="input">Text</label>
+    <textarea id="input" required>I was charged twice for my subscription this month. Please refund the extra charge.</textarea>
+    <fieldset>
+      <legend>Answer type</legend>
+      <div class="choices">
+        <label><input type="radio" name="type" value="noul" checked> Yes or no</label>
+        <label><input type="radio" name="type" value="choice"> One option</label>
+        <label><input type="radio" name="type" value="score"> Level on a scale</label>
+      </div>
+    </fieldset>
+    <label for="question">Question about the text</label>
+    <input type="text" id="question" required>
+    <div class="field" id="optionsField" hidden>
+      <label for="options" id="optionsLabel"></label>
+      <textarea id="options" aria-describedby="optionsHint"></textarea>
+      <p class="hint" id="optionsHint"></p>
+    </div>
+    <button id="submit">Submit</button>
+  </form>
+  <section id="result" aria-live="polite" hidden>
+    <h2>Answer</h2>
+    <div id="reply"></div>
+    <p id="meta"></p>
+  </section>
+</main>
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const EXAMPLES = {
+    noul: { question: "Is this message about billing?", options: "" },
+    choice: { question: "What is the tone of this message?", options: "angry: An upset or hostile message\ncalm: A neutral or polite message\nexcited: An enthusiastic or eager message",
+      label: "Options", hint: "One option per line: name, or name: description" },
+    score: { question: "How urgent is this message?", options: "Can wait\nNeeds attention this week\nNeeds attention today",
+      label: "Levels", hint: "One level per line, lowest first" },
+  };
+  const type = () => document.querySelector("input[name=type]:checked").value;
+  const lines = () => $("options").value.split("\n").map((l) => l.trim()).filter(Boolean);
+  const percent = (p) => `${Math.round(p * 100)}%`;
+
+  function showType() {
+    const e = EXAMPLES[type()];
+    $("question").value = e.question;
+    $("options").value = e.options;
+    $("optionsField").hidden = !e.options;
+    $("options").required = Boolean(e.options);
+    $("optionsLabel").textContent = e.label ?? "";
+    $("optionsHint").textContent = e.hint ?? "";
+  }
+  document.querySelectorAll("input[name=type]").forEach((r) => r.addEventListener("change", showType));
+  showType();
+  $("model").textContent = (await (await fetch("/settings")).json()).model;
+
+  // The headline and the rows [label, probability] of an answer.
+  function read(a) {
+    if (a.type === "noul") return [`Yes: ${percent(a.noul)}`, [["Yes", a.noul], ["No", 1 - a.noul]]];
+    if (a.type === "choice") return [a.choice, Object.entries(a.probabilities)];
+    const levels = Object.keys(a.probabilities).sort((x, y) => x - y);
+    return [`Score ${a.score.toFixed(1)}, on a scale from ${levels[0]} to ${levels.at(-1)}`, levels.map((n) => [`${n}: ${a.legend[n]}`, a.probabilities[n]])];
+  }
+
+  function showAnswer(a) {
+    const [headline, rows] = read(a);
+    const p = document.createElement("p");
+    p.className = "answer";
+    p.textContent = headline;
+    const list = document.createElement("ul");
+    list.className = "bars";
+    for (const [label, value] of rows) {
+      const row = document.createElement("li");
+      const [name, number, bar, fill] = ["span", "span", "div", "i"].map((t) => document.createElement(t));
+      name.textContent = label;
+      number.textContent = percent(value);
+      bar.className = "bar";
+      fill.style.width = `${value * 100}%`;
+      bar.append(fill);
+      row.append(name, number, bar);
+      list.append(row);
+    }
+    $("reply").replaceChildren(p, list);
+  }
+
+  $("form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    $("submit").disabled = true;
+    $("result").hidden = false;
+    $("reply").className = "";
+    $("reply").textContent = "Waiting for the answer.";
+    $("meta").textContent = "";
+    const question = { type: type(), instructions: $("question").value, options: lines() };
+    let r;
+    try {
+      const res = await fetch("/generate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: $("input").value, question }) });
+      r = await res.json();
+    } catch {
+      r = { error: "The sample does not answer. Start it again with npm start." };
+    }
+    if (r.error) {
+      $("reply").className = "error";
+      $("reply").textContent = r.error;
+    } else {
+      showAnswer(r.answer);
+    }
+    const parts = [];
+    if (r.model) parts.push(r.model);
+    if (r.usage) parts.push(`${r.usage.input_tokens} input and ${r.usage.output_tokens} output tokens`);
+    if (r.ms !== undefined) parts.push(`${(r.ms / 1000).toFixed(1)} s`);
+    $("meta").textContent = parts.join(", ");
+    $("submit").disabled = false;
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "modeltap-samples",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "One small web page per modeltap provider, each with its own .env file",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "start": "node start.mjs",
+    "claude": "node start.mjs claude",
+    "codex": "node start.mjs codex",
+    "agy": "node start.mjs agy",
+    "opencode": "node start.mjs opencode",
+    "jev": "node start.mjs jev"
+  }
+}
