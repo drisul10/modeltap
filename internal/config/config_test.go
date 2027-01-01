@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"modeltap/internal/fake"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -112,7 +113,7 @@ func TestFR017_8_ConfigInitKeepsFileWithoutForce(t *testing.T) {
 	if !strings.Contains(string(b), "# ") {
 		t.Fatal("default config has no comments")
 	}
-	if st, _ := os.Stat(p); st.Mode().Perm() != 0o600 {
+	if st, _ := os.Stat(p); st.Mode().Perm() != fake.Mode(0o600) {
 		t.Fatalf("mode %v", st.Mode().Perm())
 	}
 	os.WriteFile(p, []byte("profile = \"x\"\n"), 0o600)

@@ -62,7 +62,7 @@ func TestFR017_8_ConfigInitAndShowCommands(t *testing.T) {
 
 // FR-009.2, FR-009.3, FR-009.4: keys create prints the key once, list hides it, revoke removes it.
 func TestFR009_2_KeysCommands(t *testing.T) {
-	dir := t.TempDir()
+	dir := filepath.ToSlash(t.TempDir())
 	p := filepath.Join(dir, "config.toml")
 	os.WriteFile(p, []byte("data_dir = \""+dir+"/data\"\n[keys.app]\nrequests_per_minute = 5\n"), 0o600)
 	code, out, e := run("--config", p, "keys", "create", "app")
@@ -97,7 +97,7 @@ func TestFR009_2_KeysCommands(t *testing.T) {
 
 // FR-003.6: serve refuses to start without a profile folder and prints the problem.
 func TestFR003_6_ServeRefusesWithoutProfile(t *testing.T) {
-	dir := t.TempDir()
+	dir := filepath.ToSlash(t.TempDir())
 	p := filepath.Join(dir, "config.toml")
 	os.WriteFile(p, []byte("data_dir = \""+dir+"/data\"\nlisten = \"127.0.0.1:1\"\n"), 0o600)
 	code, _, e := run("--config", p, "serve")
@@ -114,7 +114,7 @@ func TestFR003_6_ServeRefusesWithoutProfile(t *testing.T) {
 // FR-039.1, FR-039.2, FR-039.3: keys create prints the lines for the .env file of a project, --env
 // prints only them, and a wrong model name creates no key.
 func TestFR039_1_2_3_KeyEnv(t *testing.T) {
-	dir := t.TempDir()
+	dir := filepath.ToSlash(t.TempDir())
 	p := filepath.Join(dir, "config.toml")
 	os.WriteFile(p, []byte("discover_accounts = false\ndata_dir = \""+dir+"/data\"\nlisten = \"127.0.0.1:8999\"\nopencode_home = \""+dir+"\"\n"), 0o600)
 	code, out, e := run("--config", p, "keys", "create", "shop", "--model", "opencode/deepseek-v4.1-flash:high", "--env")

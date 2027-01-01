@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -14,13 +15,14 @@ import (
 // FR-040.2, FR-040.3, FR-040.5, FR-040.7: serve and doctor find the accounts without a config entry. A
 // request runs with the folder of its account, also for an account that appears after the start.
 func TestFR040_2_3_5_ServeAndDoctor(t *testing.T) {
+	fake.NotOnWindows(t, fake.NoAgy)
 	e := newEnv(t, fake.Scenario{Runs: []fake.Run{{Fixture: "plain"}}}, "")
 	agyLink := fake.InstallAgy(t, filepath.Dir(e.cfg), fake.Scenario{Runs: []fake.Run{{Lines: []string{quotaLine}}, {Fixture: "plain"}}})
 	codexLink := fake.InstallCodex(t, filepath.Dir(e.cfg), fake.Scenario{Runs: []fake.Run{{Lines: codexTurn(2500)}}})
 	b, _ := os.ReadFile(e.cfg)
 	os.WriteFile(e.cfg, []byte("codex_path = \""+codexLink+"\"\nagy_path = \""+agyLink+"\"\n"+strings.Replace(string(b), "discover_accounts = false", "discover_accounts = true", 1)), 0o600)
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	fake.SetHome(t, home)
 	mk := func(p, text string) {
 		os.MkdirAll(filepath.Dir(filepath.Join(home, p)), 0o700)
 		os.WriteFile(filepath.Join(home, p), []byte(text), 0o600)
@@ -116,6 +118,9 @@ func TestFR041_3_DoctorKeyFile(t *testing.T) {
 	} {
 		os.WriteFile(p, []byte(tc.text), 0o600)
 		os.Chmod(p, tc.mode)
+		if tc.mode != 0o600 && runtime.GOOS == "windows" {
+			continue // no mode bits there
+		}
 		if code, out, _ := e.run("doctor"); code != tc.code || !has(out, tc.want) || strings.Contains(out, "ts-secret") {
 			t.Errorf("%q %v: %d\n%s", tc.text, tc.mode, code, out)
 		}

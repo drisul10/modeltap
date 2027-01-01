@@ -89,7 +89,7 @@ func oneSlot(c *config.Config) { c.Limits.MaxParallel = 1 }
 func TestFR023_1_PSListsRunningAndQueued(t *testing.T) {
 	h := newHarness(t, hangRun(), oneSlot)
 	sock := h.shortSocket()
-	if st, err := os.Stat(sock); err != nil || st.Mode().Perm() != 0o600 {
+	if st, err := os.Stat(sock); err != nil || st.Mode().Perm() != fake.Mode(0o600) {
 		t.Fatalf("socket mode %v %v", st.Mode(), err)
 	}
 	a := h.background(h.key, simpleBody, nil)

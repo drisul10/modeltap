@@ -305,7 +305,7 @@ func TestFR011_11_RealPathOutsideRefused(t *testing.T) {
 	// A path that does not exist gets the same reply as one that does, so that a key cannot find out which paths exist.
 	for _, wd := range []string{link, link + "/.", h.outside, sibling, h.allowed + "/../outside", h.allowed + "/sub/../../outside", file, h.outside + "/none", h.allowed + "/none"} {
 		resp, b := h.post(agentBody, agentHdr(wd))
-		if resp.StatusCode != 403 || errKind(t, b) != "permission_error" || !strings.Contains(string(b), wd+" is not a folder inside an agent folder of this key") {
+		if kind, msg := errType(t, b); resp.StatusCode != 403 || kind != "permission_error" || !strings.Contains(msg, wd+" is not a folder inside an agent folder of this key") {
 			t.Errorf("%s: status %d: %s", wd, resp.StatusCode, b)
 		}
 	}

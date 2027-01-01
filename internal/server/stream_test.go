@@ -5,7 +5,6 @@ import (
 	"encoding/base64"
 	"io"
 	"net/http"
-	"os/exec"
 	"strconv"
 	"strings"
 	"sync"
@@ -221,8 +220,7 @@ func TestFR002_10_MessageDeltaFromResult(t *testing.T) {
 }
 
 func pgrepCount(link string) int {
-	out, _ := exec.Command("pgrep", "-f", link).Output()
-	return len(strings.Fields(string(out)))
+	return fake.Processes(link)
 }
 
 func waitGone(t *testing.T, link string, within time.Duration) {

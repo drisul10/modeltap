@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -103,7 +104,9 @@ func TestFR041_3_7_JevErrors(t *testing.T) {
 		t.Fatalf("wrong key %d", resp.StatusCode)
 	}
 	os.Chmod(h.cfg.JevKeyFile, 0o644)
-	if resp, b := post(h.key); resp.StatusCode != 500 || !strings.Contains(b, "chmod 600") {
+	if resp, b := post(h.key); runtime.GOOS == "windows" {
+		n = hits // no mode bits there, so the key works
+	} else if resp.StatusCode != 500 || !strings.Contains(b, "chmod 600") {
 		t.Fatalf("%d %s", resp.StatusCode, b)
 	}
 	os.Remove(h.cfg.JevKeyFile)

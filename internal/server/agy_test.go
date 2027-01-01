@@ -45,6 +45,7 @@ func withAgy(t *testing.T, h *harness, sc fake.Scenario, mod func(*agy.Config)) 
 const agyBody = `{"model":"gemini-4-neon-low","max_tokens":100,"system":"Reply with OK.","messages":[{"role":"user","content":"Hi"}]}`
 
 func agyHarness(t *testing.T, sc fake.Scenario) (*harness, string) {
+	fake.NotOnWindows(t, fake.NoAgy)
 	h := newHarness(t, fake.Scenario{Runs: []fake.Run{{Fixture: "plain"}}}, func(c *config.Config) { c.AgyHome = t.TempDir() })
 	link, _ := withAgy(t, h, sc, nil)
 	return h, link
@@ -285,6 +286,7 @@ func TestFR032_4_AgyAttachments(t *testing.T) {
 // FR-032.5: THE system SHALL apply FR-008.2, FR-008.4 to FR-008.10 to agy requests: media checks
 // before a run slot, URL images, and limits.
 func TestFR032_5_AgyMediaChecks(t *testing.T) {
+	fake.NotOnWindows(t, fake.NoAgy)
 	h := newHarness(t, fake.Scenario{Runs: []fake.Run{{Fixture: "plain"}}}, func(c *config.Config) {
 		c.AgyHome = t.TempDir()
 		c.Media.AllowLocalImageURLs = true // the test image server is on 127.0.0.1
@@ -333,6 +335,7 @@ func TestFR032_5_AgyMediaChecks(t *testing.T) {
 // FR-033.6: IF an agent-mode request on agy comes from a key that sets a budget, THEN THE system SHALL
 // return HTTP 403 with type permission_error and start no run.
 func TestFR033_1_3_6_AgyAgentThroughServer(t *testing.T) {
+	fake.NotOnWindows(t, fake.NoAgy)
 	var canary, agyHome string
 	tools := []string{"read_file", "list_dir"}
 	ae := newAgentHarness(t, fake.Scenario{Runs: []fake.Run{{Fixture: "plain"}}}, func(k *config.KeyConfig) { k.AgyAgentTools = tools },

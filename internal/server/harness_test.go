@@ -11,7 +11,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -122,8 +121,7 @@ func newHarness(t *testing.T, sc fake.Scenario, mod func(*config.Config)) *harne
 			t.Error("server did not stop")
 		}
 		db.Close()
-		out, _ := exec.Command("pgrep", "-f", link).Output()
-		if n := len(strings.Fields(string(out))); n > 0 {
+		if n := fake.Processes(link); n > 0 {
 			t.Errorf("%d run processes left after the test (NFR-002)", n)
 		}
 	})

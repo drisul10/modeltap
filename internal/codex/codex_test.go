@@ -69,8 +69,7 @@ func setup(t *testing.T, sc fake.Scenario, mod func(*Config)) *env {
 	}
 	guardFake(t, cfg.Path)
 	t.Cleanup(func() {
-		out, _ := exec.Command("pgrep", "-f", link).Output()
-		if n := len(strings.Fields(string(out))); n > 0 {
+		if n := fake.Processes(link); n > 0 {
 			t.Errorf("%d codex processes left after the test (NFR-010.2)", n)
 		}
 	})
@@ -334,7 +333,7 @@ func TestFR026_10_FR027_3_RunFolder(t *testing.T) {
 	if ec.Cwd != dir && ec.Cwd != filepath.Join(real, "r1") {
 		t.Fatalf("cwd %s, want %s", ec.Cwd, dir)
 	}
-	if ec.CwdMode != 0o700 {
+	if ec.CwdMode != fake.Mode(0o700) {
 		t.Fatalf("run folder mode %o", ec.CwdMode)
 	}
 	for f := range ec.Files {
@@ -342,7 +341,7 @@ func TestFR026_10_FR027_3_RunFolder(t *testing.T) {
 			t.Fatalf("run folder has %s at start", f)
 		}
 	}
-	if !strings.Contains(strings.Join(ec.Args, " "), dir+"/") {
+	if !strings.Contains(strings.Join(ec.Args, " "), strings.Trim(strconv.Quote(filepath.Join(dir, "log")), `"`)) {
 		t.Fatalf("run folder not on the command line: %v", ec.Args)
 	}
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {
@@ -353,6 +352,7 @@ func TestFR026_10_FR027_3_RunFolder(t *testing.T) {
 // FR-013.4 for codex (FR-026.10): CleanStale ends a codex run of an earlier modeltap process, and
 // leaves a reused group ID alone.
 func TestFR026_10_StaleCodexRunEnded(t *testing.T) {
+	fake.NotOnWindows(t, "a run ends with modeltap there, so no run is left")
 	e := setup(t, fake.Scenario{Runs: []fake.Run{{Lines: clean(), Hang: true, IgnoreSignals: true}}}, nil)
 	start := func(args ...string) *exec.Cmd {
 		cmd := exec.Command(e.link, args...)

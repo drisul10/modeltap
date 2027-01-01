@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"modeltap/internal/fake"
 	"modeltap/internal/store"
 )
 
@@ -118,7 +119,7 @@ func TestFR015_7_ProcessLogRotation(t *testing.T) {
 	}
 	for _, f := range files {
 		st, _ := os.Stat(f)
-		if st.Size() > 100 || st.Mode().Perm() != 0o600 {
+		if st.Size() > 100 || st.Mode().Perm() != fake.Mode(0o600) {
 			t.Fatalf("%s size %d mode %o", f, st.Size(), st.Mode().Perm())
 		}
 	}

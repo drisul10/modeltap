@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -45,7 +46,7 @@ func TestFR033_2_CodexAgentRun(t *testing.T) {
 		if sandbox == "workspace-write" {
 			access = "write"
 		}
-		want := `permissions.modeltap_agent.filesystem={":minimal"="read", "` + real + `"="` + access + `", "` + e.c.installDir + `"="read"}`
+		want := `permissions.modeltap_agent.filesystem={":minimal"="read", ` + strconv.Quote(real) + `="` + access + `", ` + strconv.Quote(e.c.installDir) + `="read"}`
 		if !strings.Contains(args, want) || !strings.Contains(args, `default_permissions="modeltap_agent"`) {
 			t.Fatalf("%s: profile missing: %s", sandbox, args)
 		}

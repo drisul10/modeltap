@@ -93,7 +93,7 @@ func TestFR037_1_2_3_5_10_Run(t *testing.T) {
 		flag(ec.Args, "--model") != "opencode-go/deepseek-v4.1-flash" || flag(ec.Args, "--title") != filepath.Join(e.runs, "req_1")+"/" {
 		t.Fatalf("args %q", ec.Args)
 	}
-	if ec.Stdin != "Hi" || slices.Contains(ec.Args, "Hi") || ec.Env["HOME"] != e.home || ec.CwdMode != 0o700 {
+	if ec.Stdin != "Hi" || slices.Contains(ec.Args, "Hi") || ec.Env["HOME"] != e.home || ec.CwdMode != fake.Mode(0o700) {
 		t.Fatalf("stdin %q home %q mode %o", ec.Stdin, ec.Env["HOME"], ec.CwdMode)
 	}
 	for _, k := range []string{"OPENAI_API_KEY", "OPENCODE_DB", "XDG_DATA_HOME"} {
@@ -117,7 +117,7 @@ func TestFR037_4_ConfigDeniesToolsAndEscapes(t *testing.T) {
 	e.run(t, func(r *backend.Request) { r.System = system })
 	ec := fake.Echoes(t, e.link)[0]
 	raw := ec.FileText["opencode-run.json"]
-	if strings.Contains(raw, "{file:") || strings.Contains(raw, "{env:") || ec.Files["opencode-run.json"] != 0o600 {
+	if strings.Contains(raw, "{file:") || strings.Contains(raw, "{env:") || ec.Files["opencode-run.json"] != fake.Mode(0o600) {
 		t.Fatalf("config %s", raw)
 	}
 	var c struct {

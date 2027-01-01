@@ -64,6 +64,7 @@ func newBackendEnv(t *testing.T, codexSc, agySc fake.Scenario) backendEnv {
 // folder the binary path, the CLI version, the home folder, and the sign-in, without a model request.
 // codex answers the account check of the app-server, and agy answers `-p "/quota"`.
 func TestFR035_1_DoctorBackendChecks(t *testing.T) {
+	fake.NotOnWindows(t, fake.NoAgy)
 	e := newBackendEnv(t, fake.Scenario{Runs: []fake.Run{{Lines: codexTurn(2500)}}}, fake.Scenario{Runs: []fake.Run{{Lines: []string{quotaLine}}}})
 	code, out, _ := e.run("doctor")
 	for _, want := range []string{
@@ -120,6 +121,7 @@ func TestFR035_1_DoctorBackendChecks(t *testing.T) {
 // NFR-009.1 or NFR-009.2 on each backend with a home folder and print its result and token counts.
 // A run over the limit fails, and a pass records the version (FR-035.3).
 func TestFR035_2_DoctorLiveBackends(t *testing.T) {
+	fake.NotOnWindows(t, fake.NoAgy)
 	e := newBackendEnv(t, fake.Scenario{Runs: []fake.Run{{Lines: codexTurn(2500)}}},
 		fake.Scenario{Runs: []fake.Run{{Lines: []string{quotaLine}}, {Fixture: "plain", ConversationID: "11111111-2222-3333-4444-555555555555"}}})
 	code, out, _ := e.run("doctor", "--live")

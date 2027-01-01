@@ -72,7 +72,7 @@ func TestFR045_1_ConnectProject(t *testing.T) {
 	}
 	// FR-045.4: the list has the folder, the model of the .env file, and the other models that ran.
 	code, out, _ = e.run("projects")
-	if code != 0 || !has(out, "my-app "+d+" claude/opus, claude/claude-haiku-5-5 1 20") || strings.Contains(out, "mt-") {
+	if code != 0 || !has(out, "my-app "+tilde(d)+" claude/opus, claude/claude-haiku-5-5 1 20") || strings.Contains(out, "mt-") {
 		t.Fatalf("projects %d:\n%s", code, out)
 	}
 	// A second project with the same folder name gets another key name.
@@ -138,7 +138,7 @@ func TestFR045_4_ProjectList(t *testing.T) {
 	e.run("connect", d)
 	os.RemoveAll(d)
 	_, out, _ := e.run("projects")
-	if !has(out, "old unknown - 0 never") || !has(out, "my-app "+d+" (missing) claude/sonnet 0 never") || !strings.Contains(out, "run `modeltap` in that project one time") {
+	if !has(out, "old unknown - 0 never") || !has(out, "my-app "+tilde(d)+" (missing) claude/sonnet 0 never") || !strings.Contains(out, "run `modeltap` in that project one time") {
 		t.Fatalf("%s", out)
 	}
 }

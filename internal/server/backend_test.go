@@ -143,6 +143,7 @@ func TestFR025_1_RequestRunsOnModelBackend(t *testing.T) {
 
 // FR-025.5: a streamed request on another backend goes through the shared stream path.
 func TestFR025_5_StreamOnOtherBackend(t *testing.T) {
+	fake.NotOnWindows(t, fake.NoAgy)
 	h := newHarness(t, fake.Scenario{Runs: []fake.Run{{Fixture: "plain"}}}, func(c *config.Config) { c.AgyHome = t.TempDir() })
 	withBackends(t, h, &stubBackend{name: "agy", text: "from agy"})
 	resp := h.open(context.Background(), `{"model":"gemini-4-neon-low","max_tokens":10,"stream":true,"messages":[{"role":"user","content":"Hi"}]}`, nil)

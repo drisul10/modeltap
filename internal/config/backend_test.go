@@ -18,7 +18,7 @@ func ids(ms []Model) []string {
 // FR-025.1: WHEN a request names a model whose config entry has a backend value, THE system SHALL
 // run the request on that backend. An entry without backend uses claude.
 func TestFR025_1_ModelBackend(t *testing.T) {
-	c, err := Parse([]byte("codex_home = \"/x\"\n[[models]]\nid = \"plain\"\n[[models]]\nid = \"o\"\nbackend = \"codex\"\n[[models]]\nid = \"g\"\nbackend = \"agy\"\n"))
+	c, err := Parse([]byte("codex_home = \"" + filepath.ToSlash(t.TempDir()) + "\"\n[[models]]\nid = \"plain\"\n[[models]]\nid = \"o\"\nbackend = \"codex\"\n[[models]]\nid = \"g\"\nbackend = \"agy\"\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,6 +36,7 @@ func TestFR025_1_ModelBackend(t *testing.T) {
 // FR-025.2: WHILE a backend has no home folder in the config, THE system SHALL leave the models of
 // that backend out of the model list, so that a request for one of them gets the error of FR-006.8.
 func TestFR025_2_BackendWithoutHomeLeavesModelList(t *testing.T) {
+	withAgy(t)
 	c, err := Parse([]byte(Template))
 	if err != nil {
 		t.Fatal(err)

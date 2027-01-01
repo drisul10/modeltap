@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -62,6 +63,7 @@ func guardFake(t *testing.T, path string) {
 
 func setup(t *testing.T, sc fake.Scenario, mod func(*Config)) *env {
 	t.Helper()
+	fake.NotOnWindows(t, fake.NoAgy)
 	dir, _ := filepath.EvalSymlinks(t.TempDir())
 	link := fake.InstallAgy(t, dir, sc)
 	home := filepath.Join(dir, "agy-home")
@@ -82,8 +84,7 @@ func setup(t *testing.T, sc fake.Scenario, mod func(*Config)) *env {
 		if !a.Drain(5 * time.Second) {
 			t.Error("conversation deletions still running")
 		}
-		out, _ := exec.Command("pgrep", "-f", link).Output()
-		if n := len(strings.Fields(string(out))); n > 0 {
+		if n := fake.Processes(link); n > 0 {
 			t.Errorf("%d agy processes left after the test (NFR-010.2)", n)
 		}
 	})
@@ -525,5 +526,16 @@ func TestFR038_7_Image(t *testing.T) {
 	}
 	if _, err := os.Stat(brain); !os.IsNotExist(err) {
 		t.Fatal("the conversation folder is left (NFR-010.1)")
+	}
+}
+
+// FR-047.7: no agy run starts on Windows.
+func TestFR047_7_NoRunOnWindows(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("only on Windows")
+	}
+	out := New(Config{Path: `C:\none\agy.exe`}).Run(context.Background(), &backend.Request{ID: "r1"}, nil)
+	if out.Failure == nil || out.Failure.Status != 400 || out.Err != nil {
+		t.Fatalf("%+v %v", out.Failure, out.Err)
 	}
 }

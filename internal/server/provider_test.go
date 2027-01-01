@@ -130,6 +130,7 @@ func (b *imageStub) Run(ctx context.Context, req *backend.Request, onEvent func(
 // FR-038.1 to FR-038.6: the images endpoint: the OpenAI format, the refused fields, the ignored fields,
 // a provider without image output, and a run that makes no image.
 func TestFR038_1_to_6_Images(t *testing.T) {
+	fake.NotOnWindows(t, fake.NoAgy)
 	h := newHarness(t, fake.Scenario{Runs: []fake.Run{{Fixture: "plain"}}}, func(c *config.Config) { c.AgyHome = t.TempDir() })
 	png := []byte("\x89PNG\r\n\x1a\n")
 	st := &imageStub{stubBackend: stubBackend{name: "agy"}, out: backend.Outcome{Version: "1.0.0", Image: &backend.Image{MediaType: "image/png", Data: png},
@@ -193,6 +194,7 @@ func TestFR038_1_to_6_Images(t *testing.T) {
 
 // FR-038.7 through the server: the image of an agy run.
 func TestFR038_7_AgyImage(t *testing.T) {
+	fake.NotOnWindows(t, fake.NoAgy)
 	jpg := []byte("\xff\xd8\xff\xe0 a jpeg")
 	h := newHarness(t, fake.Scenario{Runs: []fake.Run{{Fixture: "plain"}}}, func(c *config.Config) { c.AgyHome = t.TempDir() })
 	withAgy(t, h, fake.Scenario{Runs: []fake.Run{{Fixture: "image"}}}, func(c *agy.Config) {

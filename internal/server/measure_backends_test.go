@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -29,8 +28,7 @@ func TestNFR010_2_FiftyCancelsPerBackend(t *testing.T) {
 			link, _ = withAgy(t, h, fake.Scenario{Runs: []fake.Run{{Lines: fake.AgyFixture("plain")[:2], Hang: true}}}, nil)
 		}
 		count := func() int {
-			out, _ := exec.Command("pgrep", "-f", link).Output()
-			return len(strings.Fields(string(out)))
+			return fake.Processes(link)
 		}
 		body := strings.Replace(simpleBody, "claude-haiku-5-5", b.model, 1)
 		var worst time.Duration

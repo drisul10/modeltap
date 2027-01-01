@@ -31,9 +31,12 @@ func TestFR040_2_4_Accounts(t *testing.T) {
 		{"claude", "claude-work", "sonnet", "x-modeltap-claude-version"},
 	} {
 		t.Run(tc.account, func(t *testing.T) {
+			if tc.provider == "agy" {
+				fake.NotOnWindows(t, fake.NoAgy)
+			}
 			h := newHarness(t, fake.Scenario{Runs: []fake.Run{{Fixture: "plain"}}}, func(c *config.Config) { c.DiscoverAccounts = true })
 			home := t.TempDir()
-			t.Setenv("HOME", home)
+			fake.SetHome(t, home)
 			mkAccounts(t, home)
 			ok := backend.Outcome{Version: "9.9", Texts: []string{"OK"}, StopReason: "end_turn"}
 			def := &imageStub{stubBackend: stubBackend{name: tc.provider}, out: ok}

@@ -8,6 +8,7 @@ import (
 // FR-036.1, FR-036.2: a request can name any model as <provider>/<model>, with or without an entry in
 // the model list. FR-036.3: the name can end with an effort level.
 func TestFR036_1_2_3_ResolveModel(t *testing.T) {
+	withAgy(t)
 	c, err := Parse([]byte(Template))
 	if err != nil {
 		t.Fatal(err)

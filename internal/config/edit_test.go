@@ -1,17 +1,22 @@
 package config
 
 import (
+	"runtime"
 	"strings"
 	"testing"
 )
 
 // FR-042.5: Set changes the values and keeps every other line.
 func TestFR042_5_SetKeepsTheRest(t *testing.T) {
+	program := "/opt/open code/opencode"
+	if runtime.GOOS == "windows" {
+		program = "C:" + program
+	}
 	_, err := Set(Template, map[string]string{"profile": "default", "opencode_path": `C:\Tools\open"code.exe`, "listen": "127.0.0.1:9000"}, map[string]string{"codex-work": "~/work/codex"})
 	if err != nil && !strings.Contains(err.Error(), "absolute") { // a Windows path is not absolute on this system
 		t.Fatal(err)
 	}
-	out, err := Set(Template, map[string]string{"profile": "default", "opencode_path": "/opt/open code/opencode", "listen": "127.0.0.1:9000"}, map[string]string{"codex-work": "~/work/codex"})
+	out, err := Set(Template, map[string]string{"profile": "default", "opencode_path": program, "listen": "127.0.0.1:9000"}, map[string]string{"codex-work": "~/work/codex"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,7 +30,7 @@ func TestFR042_5_SetKeepsTheRest(t *testing.T) {
 			changed = append(changed, b[i])
 		}
 	}
-	want := `profile = "default"|opencode_path = "/opt/open code/opencode" # FR-037.1|account_folders = { codex-work = "~/work/codex" }|listen = "127.0.0.1:9000"`
+	want := `profile = "default"|opencode_path = "` + program + `" # FR-037.1|account_folders = { codex-work = "~/work/codex" }|listen = "127.0.0.1:9000"`
 	if got := strings.Join(changed, "|"); got != want {
 		t.Fatalf("changed lines:\n%s", got)
 	}

@@ -22,6 +22,7 @@ import (
 // FR-029.2: `modeltap hook agy` answers from the policy file and needs no modeltap config, because
 // agy starts it with HOME set to the agy home.
 func TestFR029_2_HookCommandNeedsNoConfig(t *testing.T) {
+	fake.NotOnWindows(t, fake.NoAgy)
 	dir, _ := filepath.EvalSymlinks(t.TempDir())
 	t.Setenv("HOME", filepath.Join(dir, "agy-home")) // no modeltap config there
 	img := filepath.Join(dir, "image-1.png")
@@ -49,6 +50,7 @@ func TestFR029_2_HookCommandNeedsNoConfig(t *testing.T) {
 // models through the fake agy with the modeltap executable as the tool hook, and ends a stale agy run of
 // an earlier process (FR-013.4, FR-028.8).
 func TestFR028_8_ServeWithAgy(t *testing.T) {
+	fake.NotOnWindows(t, fake.NoAgy)
 	dir := t.TempDir()
 	link := fake.InstallAgy(t, dir, fake.Scenario{Runs: []fake.Run{{Fixture: "plain"}}})
 	home, _ := os.UserHomeDir()

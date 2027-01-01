@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -21,8 +20,7 @@ func TestNFR002_1_FiftyCancelledRequests(t *testing.T) {
 	}
 	h := newHarness(t, fake.Scenario{Runs: []fake.Run{{Fixture: "plain", StopAfter: 3, Hang: true}}}, nil)
 	count := func() int {
-		out, _ := exec.Command("pgrep", "-f", h.link).Output()
-		return len(strings.Fields(string(out)))
+		return fake.Processes(h.link)
 	}
 	var worst time.Duration
 	for i := 0; i < 50; i++ {

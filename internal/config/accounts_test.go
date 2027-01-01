@@ -1,6 +1,7 @@
 package config
 
 import (
+	"modeltap/internal/fake"
 	"os"
 	"path/filepath"
 	"slices"
@@ -10,8 +11,9 @@ import (
 
 func accountHome(t *testing.T) string {
 	t.Helper()
+	withAgy(t)
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	fake.SetHome(t, home)
 	for _, d := range []string{".claude-work", ".claude-empty", ".agy-team/gemini/antigravity-cli", ".agy-test/.gemini/antigravity-cli", ".agy-none/gemini", ".agy-a b/gemini/antigravity-cli", ".codex-work", ".codex-empty", "codex-visible"} {
 		os.MkdirAll(filepath.Join(home, d), 0o700)
 	}

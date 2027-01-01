@@ -62,8 +62,7 @@ func collect(t *testing.T, e env, s Spec) ([]*streamjson.Event, Result, error) {
 
 func count(t *testing.T, link string) int {
 	t.Helper()
-	out, _ := exec.Command("pgrep", "-f", link).Output()
-	return len(strings.Fields(string(out)))
+	return fake.Processes(link)
 }
 
 func waitNone(t *testing.T, link string, within time.Duration) {
@@ -135,8 +134,11 @@ func TestFR003_3_OnlyAllowlistedEnv(t *testing.T) {
 	e := setup(t, fake.Scenario{Runs: []fake.Run{{Fixture: "plain"}}}, nil)
 	collect(t, e, spec("r1"))
 	allowed := map[string]bool{"HOME": true, "PATH": true, "LANG": true, "TMPDIR": true, "CLAUDE_CONFIG_DIR": true, "CLAUDE_CODE_DISABLE_FILE_MENTIONS": true}
+	for _, k := range append(sys.NeededEnv, "HOMEDRIVE", "HOMEPATH") { // Windows needs these in every process
+		allowed[k] = sys.NeededEnv != nil
+	}
 	for k := range echo(t, e).Env {
-		if !allowed[k] && k != "__CF_USER_TEXT_ENCODING" { // macOS adds this one to every process
+		if !allowed[sys.EnvName(k)] && k != "__CF_USER_TEXT_ENCODING" { // macOS adds this one to every process
 			t.Fatalf("variable %s is not on the allowlist", k)
 		}
 	}
@@ -249,14 +251,14 @@ func TestFR004_3_RunFolderModes(t *testing.T) {
 	if got, _ := filepath.EvalSymlinks(filepath.Dir(ec.Cwd)); got != want && filepath.Dir(ec.Cwd) != want {
 		t.Fatalf("cwd %s not under %s", ec.Cwd, want)
 	}
-	if ec.CwdMode != 0o700 {
+	if ec.CwdMode != fake.Mode(0o700) {
 		t.Fatalf("folder mode %o", ec.CwdMode)
 	}
 	if len(ec.Files) == 0 {
 		t.Fatal("no files seen")
 	}
 	for name, mode := range ec.Files {
-		if mode != 0o600 {
+		if mode != fake.Mode(0o600) {
 			t.Fatalf("%s mode %o", name, mode)
 		}
 	}
@@ -437,6 +439,7 @@ func TestFR013_6_IdleLimit(t *testing.T) {
 // FR-013.4: at start, modeltap ends a run process that an earlier modeltap process left. A process in
 // a recorded group that is not a run of this data folder is left alone.
 func TestFR013_4_StaleRunsEndedAtStart(t *testing.T) {
+	fake.NotOnWindows(t, "a run ends with modeltap there, so no run is left")
 	e := setup(t, fake.Scenario{Runs: []fake.Run{{Fixture: "plain", StopAfter: 1, Hang: true, IgnoreSignals: true}}}, nil)
 	start := func(args ...string) *exec.Cmd {
 		cmd := exec.Command(e.link, args...)

@@ -41,10 +41,7 @@ jobs:
       - run: go vet ./...
       - run: go build -o modeltap.exe ./cmd/modeltap
       - run: .\modeltap.exe version
-      - run: go test ./internal/sys ./internal/signin ./internal/store ./internal/keys ./internal/queue ./internal/prompt
-      # The other tests ran only on macOS and Linux so far. A failure here is work to do and does not stop a release.
       - run: go test ./...
-        continue-on-error: true
 
   packages:
     needs: [unix, windows]

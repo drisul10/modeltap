@@ -25,6 +25,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"syscall"
@@ -64,16 +65,16 @@ type Scenario struct {
 
 // Echo is what the fake saw at start (NFR-008.2 echo case).
 type Echo struct {
-	Argv0    string            `json:"argv0"`
-	Args     []string          `json:"args"`
-	Env      map[string]string `json:"env"`
-	Cwd      string            `json:"cwd"`
-	CwdMode  uint32            `json:"cwd_mode"`
-	Files    map[string]uint32 `json:"files"` // name -> mode, in the working folder
-	FileText map[string]string `json:"file_text"`
-	Stdin    string            `json:"stdin"`
-	PID      int               `json:"pid"`
-	PGID     int               `json:"pgid"`
+	Argv0    string                 `json:"argv0"`
+	Args     []string               `json:"args"`
+	Env      map[string]string      `json:"env"`
+	Cwd      string                 `json:"cwd"`
+	CwdMode  os.FileMode            `json:"cwd_mode"`
+	Files    map[string]os.FileMode `json:"files"` // name -> mode, in the working folder
+	FileText map[string]string      `json:"file_text"`
+	Stdin    string                 `json:"stdin"`
+	PID      int                    `json:"pid"`
+	PGID     int                    `json:"pgid"`
 }
 
 // Fixture returns the lines of a fixture.
@@ -209,6 +210,25 @@ func ShortDir(t testing.TB) string {
 	t.Cleanup(func() { os.RemoveAll(d) })
 	return d
 }
+
+// SetHome makes dir the home folder of the user for this test.
+func SetHome(t testing.TB, dir string) {
+	t.Helper()
+	for _, k := range homeVars {
+		t.Setenv(k, dir)
+	}
+}
+
+// NotOnWindows skips a test on Windows. why names what Windows does not have.
+func NotOnWindows(t testing.TB, why string) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("not on Windows: " + why)
+	}
+}
+
+// NoAgy is the reason to skip a test of agy.
+const NoAgy = "modeltap does not run agy there (FR-047.7)"
 
 // SetScenario replaces the scenario of an installed fake and resets its start count.
 func SetScenario(t testing.TB, link string, sc Scenario) {
@@ -441,19 +461,19 @@ func nextIndex(bin string) int {
 
 func writeEcho(bin string, idx int, stdin []byte) {
 	cwd, _ := os.Getwd()
-	e := Echo{Argv0: os.Args[0], Args: os.Args[1:], Env: map[string]string{}, Cwd: cwd, Files: map[string]uint32{}, FileText: map[string]string{}, Stdin: string(stdin), PID: os.Getpid()}
+	e := Echo{Argv0: os.Args[0], Args: os.Args[1:], Env: map[string]string{}, Cwd: cwd, Files: map[string]os.FileMode{}, FileText: map[string]string{}, Stdin: string(stdin), PID: os.Getpid()}
 	e.PGID = groupID()
 	for _, kv := range os.Environ() {
 		k, v, _ := strings.Cut(kv, "=")
 		e.Env[k] = v
 	}
 	if st, err := os.Stat(cwd); err == nil {
-		e.CwdMode = uint32(st.Mode().Perm())
+		e.CwdMode = st.Mode().Perm()
 	}
 	ents, _ := os.ReadDir(cwd)
 	for _, de := range ents {
 		if info, err := de.Info(); err == nil {
-			e.Files[de.Name()] = uint32(info.Mode().Perm())
+			e.Files[de.Name()] = info.Mode().Perm()
 			if b, err := os.ReadFile(filepath.Join(cwd, de.Name())); err == nil && len(b) < 1<<20 {
 				e.FileText[de.Name()] = string(b)
 			}
@@ -465,7 +485,7 @@ func writeEcho(bin string, idx int, stdin []byte) {
 		for _, de := range sub {
 			name := ".agents/" + de.Name()
 			if info, err := de.Info(); err == nil {
-				e.Files[name] = uint32(info.Mode().Perm())
+				e.Files[name] = info.Mode().Perm()
 				if b, err := os.ReadFile(filepath.Join(cwd, name)); err == nil && len(b) < 1<<20 {
 					e.FileText[name] = string(b)
 				}

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -310,7 +311,9 @@ func TestFR018_2_DoctorOffline(t *testing.T) {
 	ln.Close()
 	// A claude path that is not executable fails.
 	b, _ := os.ReadFile(e.cfg)
-	os.WriteFile(e.cfg, bytes.Replace(b, []byte(e.link), []byte("/etc/hosts"), 1), 0o600)
+	noProgram := filepath.Join(t.TempDir(), "claude")
+	os.WriteFile(noProgram, nil, 0o600)
+	os.WriteFile(e.cfg, bytes.Replace(b, []byte(strconv.Quote(e.link)), []byte(strconv.Quote(noProgram)), 1), 0o600)
 	if code, out, _ := e.run("doctor"); code != 1 || !strings.Contains(out, "FAIL  binary") {
 		t.Fatalf("doctor with a bad claude path: %d\n%s", code, out)
 	}

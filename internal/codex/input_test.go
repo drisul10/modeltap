@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -77,13 +78,13 @@ func TestFR032_1_CodexImages(t *testing.T) {
 	}
 	ec := fake.Echoes(t, e.link)[0]
 	p1 := input[1]["path"].(string)
-	if !strings.HasPrefix(p1, ec.Cwd+"/") && !strings.HasSuffix(p1, "/r1/image-1.png") {
+	if filepath.Dir(p1) != ec.Cwd && !strings.HasSuffix(filepath.ToSlash(p1), "/r1/image-1.png") {
 		t.Fatalf("image path %s outside the run folder %s", p1, ec.Cwd)
 	}
 	// The echo stores file text as JSON, which replaces the bytes that are not UTF-8, so the check
 	// compares the readable part and the last byte.
 	f1, f2 := ec.FileText["image-1.png"], ec.FileText["image-2.png"]
-	if ec.Files["image-1.png"] != 0o600 || ec.Files["image-2.png"] != 0o600 || !strings.Contains(f1, "PNG") || strings.HasSuffix(f1, "\x01") || !strings.HasSuffix(f2, "\x01") {
+	if ec.Files["image-1.png"] != fake.Mode(0o600) || ec.Files["image-2.png"] != fake.Mode(0o600) || !strings.Contains(f1, "PNG") || strings.HasSuffix(f1, "\x01") || !strings.HasSuffix(f2, "\x01") {
 		t.Fatalf("image files %v", ec.Files)
 	}
 	if _, err := os.Stat(p1); !os.IsNotExist(err) {

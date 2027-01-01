@@ -257,12 +257,17 @@ func TestFR008_3_RefusedFields(t *testing.T) {
 func TestFR049_2_ReplySchemaBeforeTheRun(t *testing.T) {
 	claude := newHarness(t, plain, nil)
 	codex, codexLink := codexHarness(t, plain)
-	agy, agyLink := agyHarness(t, plain)
 	open, openLink := openCodeHarness(t, ocText("OK"))
-	for _, c := range []struct {
+	type target struct {
 		h           *harness
 		link, model string
-	}{{claude, claude.link, "claude-haiku-5-5"}, {codex, codexLink, "gpt-6-luna"}, {agy, agyLink, "gemini-4-neon-low"}, {open, openLink, "opencode/deepseek-v4.1-flash"}} {
+	}
+	targets := []target{{claude, claude.link, "claude-haiku-5-5"}, {codex, codexLink, "gpt-6-luna"}, {open, openLink, "opencode/deepseek-v4.1-flash"}}
+	if config.Runs(config.BackendAgy) {
+		agy, agyLink := agyHarness(t, plain)
+		targets = append(targets, target{agy, agyLink, "gemini-4-neon-low"})
+	}
+	for _, c := range targets {
 		for _, schema := range []string{`{"$ref":"file:///etc/hosts"}`, `{"type":"object","properties":{"a":{"$ref":"http://127.0.0.1:1/s.json"}}}`, `{"type":"objekt"}`,
 			// The library does not follow these references, but a CLI could.
 			`{"type":"object","$defs":{"x":{"$ref":"file:///etc/hosts"}}}`,

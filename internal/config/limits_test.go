@@ -13,6 +13,13 @@ func TestFR015_RetentionLimit(t *testing.T) {
 	}
 }
 
+// withAgy makes the config treat this system as one that can run agy.
+func withAgy(t *testing.T) {
+	old := system
+	system = "linux"
+	t.Cleanup(func() { system = old })
+}
+
 // FR-047.7: agy is off on Windows.
 func TestFR047_7_NoAgyOnWindows(t *testing.T) {
 	defer func(s string) { system = s }(system)

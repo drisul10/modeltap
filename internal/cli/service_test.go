@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -15,6 +16,7 @@ import (
 
 // fakeSystemd sends the unit file to a temporary folder and records systemctl calls.
 func fakeSystemd(t *testing.T) (dir string, calls *[]string) {
+	fake.NotOnWindows(t, "systemd")
 	t.Helper()
 	dir = t.TempDir()
 	var c []string
@@ -158,11 +160,11 @@ func TestFR047_3_BackgroundProcess(t *testing.T) {
 func TestFR047_5_FailedStartNamesTheReason(t *testing.T) {
 	e := newEnv(t, fake.Scenario{Runs: []fake.Run{{Fixture: "plain"}}}, "")
 	useBackground(t, e)
-	since := time.Now()
+	since, none := time.Now(), filepath.Join(t.TempDir(), "none")
 	b, _ := os.ReadFile(e.cfg)
-	os.WriteFile(e.cfg, []byte(strings.Replace(string(b), "claude_path", "codex_home = \"/none\"\nclaude_path", 1)), 0o600)
+	os.WriteFile(e.cfg, []byte(strings.Replace(string(b), "claude_path", fmt.Sprintf("codex_home = %q\nclaude_path", none), 1)), 0o600)
 	code, _, errs := e.run("start")
-	if code != 1 || !strings.Contains(errs, "/none does not exist") {
+	if code != 1 || !strings.Contains(errs, "none does not exist") {
 		t.Fatalf("start: %d %s", code, errs)
 	}
 	if time.Since(since) > startWait/2 {

@@ -81,6 +81,7 @@ func TestFR029_2_PureHookFile(t *testing.T) {
 
 // FR-029.2: the decisions of the pure-mode policy.
 func TestFR029_2_PureDecisions(t *testing.T) {
+	fake.NotOnWindows(t, fake.NoAgy)
 	dir, _ := filepath.EvalSymlinks(t.TempDir())
 	outside, _ := filepath.EvalSymlinks(t.TempDir())
 	img := filepath.Join(dir, "image-1.png")
@@ -126,6 +127,7 @@ func TestFR029_2_PureDecisions(t *testing.T) {
 // FR-029.2: the hook command always exits 0 with a decision, and every problem is a deny, because agy
 // runs the tool when a hook fails. The input is the documented payload.
 func TestFR029_2_HookAnswers(t *testing.T) {
+	fake.NotOnWindows(t, fake.NoAgy)
 	dir, _ := filepath.EvalSymlinks(t.TempDir())
 	img := filepath.Join(dir, "image-1.png")
 	os.WriteFile(img, []byte("x"), 0o600)
@@ -172,6 +174,7 @@ func TestFR029_2_HookAnswers(t *testing.T) {
 // FR-029.2: the hook as agy starts it, a separate process. It exits 0, writes one decision,
 // and answers well within the hook timeout. The test binary stands in for modeltap.
 func TestFR029_2_HookProcess(t *testing.T) {
+	fake.NotOnWindows(t, fake.NoAgy)
 	dir, _ := filepath.EvalSymlinks(t.TempDir())
 	img := filepath.Join(dir, "image-1.png")
 	os.WriteFile(img, []byte("x"), 0o600)
@@ -260,6 +263,7 @@ func TestFR029_3_AllowedAndDeniedToolsGoOn(t *testing.T) {
 
 // FR-033.3: a path that agy can read in another way than modeltap is a deny, also inside another argument.
 func TestFR033_3_PathsThatReadTwoWays(t *testing.T) {
+	fake.NotOnWindows(t, fake.NoAgy)
 	base, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)

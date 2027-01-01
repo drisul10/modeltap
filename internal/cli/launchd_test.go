@@ -14,6 +14,7 @@ import (
 
 // fakeLaunchd sends LaunchAgent files to a temporary folder and records launchctl calls.
 func fakeLaunchd(t *testing.T) (dir string, calls *[]string) {
+	fake.NotOnWindows(t, "launchd")
 	t.Helper()
 	dir = t.TempDir()
 	var c []string
